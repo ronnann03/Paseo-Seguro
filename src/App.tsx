@@ -3,6 +3,7 @@ import { useAppState } from './useAppState'
 import type { Screen } from './types'
 
 import Splash from './screens/Splash'
+import Home from './screens/Home'
 import Profile1 from './screens/Profile1'
 import Profile2 from './screens/Profile2'
 import Profile3 from './screens/Profile3'
@@ -13,32 +14,37 @@ import Card from './screens/Card'
 import Map from './screens/Map'
 import Tour from './screens/Tour'
 import Complete from './screens/Complete'
+import Notifications from './screens/Notifications'
 import CertReg1 from './screens/CertReg1'
 import CertReg2 from './screens/CertReg2'
 import CertReg3 from './screens/CertReg3'
 import CertReg4 from './screens/CertReg4'
 
 const NAV_STEPS: { id: Screen; label: string }[] = [
-  { id: 'splash',       label: '🏠 Inicio' },
-  { id: 'profileStep1', label: '👤 Perfil 1' },
-  { id: 'profileStep2', label: '👁️ Perfil 2' },
-  { id: 'profileStep3', label: '🎯 Perfil 3' },
-  { id: 'match',        label: '💜 Match' },
-  { id: 'museum',       label: '🏛️ Museo' },
-  { id: 'card',         label: '🎫 Tarjeta' },
-  { id: 'map',          label: '🗺️ Mapa' },
-  { id: 'tour',         label: '🚶 Recorrido' },
-  { id: 'complete',     label: '🎉 Fin' },
-  { id: 'certReg1',     label: '🏢 Cert 1' },
-  { id: 'certReg2',     label: '🗺️ Cert 2' },
-  { id: 'certReg3',     label: '😌 Cert 3' },
-  { id: 'certReg4',     label: '🚀 Cert 4' },
+  { id: 'splash',        label: '🏠 Splash' },
+  { id: 'home',          label: '🏡 Home' },
+  { id: 'profileStep1',  label: '👤 Perfil 1' },
+  { id: 'profileStep2',  label: '👁️ Perfil 2' },
+  { id: 'profileStep3',  label: '🎯 Perfil 3' },
+  { id: 'match',         label: '💜 Match' },
+  { id: 'museum',        label: '🏛️ Museo' },
+  { id: 'card',          label: '🎫 Tarjeta' },
+  { id: 'map',           label: '🗺️ Mapa' },
+  { id: 'tour',          label: '🚶 Recorrido' },
+  { id: 'complete',      label: '🎉 Fin' },
+  { id: 'notifications', label: '🔔 Alertas' },
+  { id: 'certReg1',      label: '🏢 Cert 1' },
+  { id: 'certReg2',      label: '🗺️ Cert 2' },
+  { id: 'certReg3',      label: '😌 Cert 3' },
+  { id: 'certReg4',      label: '🚀 Cert 4' },
 ]
 
 export default function App() {
   const { state, setState, go, back } = useAppState()
-  const { screen, matchAnimShown, profile, selectedMuseumIdx, activeMapZone, tourRoomIdx, isAudioPlaying, certMuseum } = state
+  const { screen, matchAnimShown, profile, selectedMuseumIdx, activeMapZone, tourRoomIdx, isAudioPlaying, certMuseum, favorites, roomsDone, visitRating, notifications } = state
   const isDemo = new URLSearchParams(window.location.search).get('demo') === 'true'
+
+  const unreadNotifs = notifications.filter(n => !n.read).length
 
   const updateProfile = (patch: Partial<typeof profile>) =>
     setState(s => ({ ...s, profile: { ...s.profile, ...patch } }))
@@ -46,10 +52,25 @@ export default function App() {
   const updateCert = (patch: Partial<typeof certMuseum>) =>
     setState(s => ({ ...s, certMuseum: { ...s.certMuseum, ...patch } }))
 
+  const toggleFavorite = (id: string) =>
+    setState(s => ({ ...s, favorites: s.favorites.includes(id) ? s.favorites.filter(f => f !== id) : [...s.favorites, id] }))
+
+  const markRoomDone = (id: number) =>
+    setState(s => ({ ...s, roomsDone: s.roomsDone.includes(id) ? s.roomsDone : [...s.roomsDone, id] }))
+
+  const markNotifRead = (id: string) =>
+    setState(s => ({ ...s, notifications: s.notifications.map(n => n.id === id ? { ...n, read: true } : n) }))
+
+  const markAllNotifsRead = () =>
+    setState(s => ({ ...s, notifications: s.notifications.map(n => ({ ...n, read: true })) }))
+
   function renderScreen() {
     switch (screen) {
       case 'splash':
         return <Splash onStartProfile={() => go('profileStep1')} onStartCert={() => go('certReg1')} />
+
+      case 'home':
+        return <Home profile={profile} go={go} favorites={favorites} unreadNotifs={unreadNotifs} visitCount={roomsDone.filter(id => id >= 5).length} />
 
       case 'profileStep1':
         return <Profile1 profile={profile} onChange={updateProfile} onBack={back} onNext={() => go('profileStep2')} />
@@ -62,11 +83,11 @@ export default function App() {
 
       case 'match':
         return matchAnimShown
-          ? <MuseumList profileName={profile.name} onBack={back} go={go} onSelectMuseum={i => setState(s => ({ ...s, selectedMuseumIdx: i }))} />
+          ? <MuseumList profileName={profile.name} profileAvatar={profile.avatar} onBack={back} go={go} onSelectMuseum={i => setState(s => ({ ...s, selectedMuseumIdx: i }))} favorites={favorites} onToggleFavorite={toggleFavorite} unreadNotifs={unreadNotifs} />
           : <MatchAnim name={profile.name} />
 
       case 'museum':
-        return <Museum museumIdx={selectedMuseumIdx} profileName={profile.name} go={go} onBack={back} />
+        return <Museum museumIdx={selectedMuseumIdx} profileName={profile.name} go={go} onBack={back} favorites={favorites} onToggleFavorite={toggleFavorite} unreadNotifs={unreadNotifs} />
 
       case 'card':
         return <Card profile={profile} museumIdx={selectedMuseumIdx} go={go} onBack={back} />
@@ -75,10 +96,25 @@ export default function App() {
         return <Map museumIdx={selectedMuseumIdx} profileName={profile.name} activeZone={activeMapZone} setActiveZone={z => setState(s => ({ ...s, activeMapZone: z }))} go={go} onBack={back} />
 
       case 'tour':
-        return <Tour museumIdx={selectedMuseumIdx} profileName={profile.name} roomIdx={tourRoomIdx} isAudioPlaying={isAudioPlaying} setRoomIdx={i => setState(s => ({ ...s, tourRoomIdx: i }))} setAudioPlaying={v => setState(s => ({ ...s, isAudioPlaying: v }))} go={go} onBack={back} />
+        return <Tour
+          museumIdx={selectedMuseumIdx}
+          profileName={profile.name}
+          roomIdx={tourRoomIdx}
+          isAudioPlaying={isAudioPlaying}
+          roomsDone={roomsDone}
+          setRoomIdx={i => setState(s => ({ ...s, tourRoomIdx: i }))}
+          setAudioPlaying={v => setState(s => ({ ...s, isAudioPlaying: v }))}
+          setRoomDone={markRoomDone}
+          go={go}
+          onBack={back}
+          unreadNotifs={unreadNotifs}
+        />
 
       case 'complete':
-        return <Complete museumIdx={selectedMuseumIdx} profileName={profile.name} onExplore={() => go('match')} onHome={() => go('splash')} />
+        return <Complete museumIdx={selectedMuseumIdx} profileName={profile.name} visitRating={visitRating} setVisitRating={r => setState(s => ({ ...s, visitRating: r }))} onExplore={() => go('match')} onHome={() => go('home')} />
+
+      case 'notifications':
+        return <Notifications notifications={notifications} onMarkRead={markNotifRead} onMarkAllRead={markAllNotifsRead} go={go} onBack={back} />
 
       case 'certReg1':
         return <CertReg1 certMuseum={certMuseum} onChange={updateCert} onBack={back} onNext={() => go('certReg2')} />
@@ -90,7 +126,7 @@ export default function App() {
         return <CertReg3 certMuseum={certMuseum} onChange={updateCert} onBack={back} onNext={() => go('certReg4')} />
 
       case 'certReg4':
-        return <CertReg4 certMuseum={certMuseum} onChange={updateCert} onBack={back} onHome={() => go('splash')} />
+        return <CertReg4 certMuseum={certMuseum} onChange={updateCert} onBack={back} onHome={() => go('home')} />
 
       default:
         return <Splash onStartProfile={() => go('profileStep1')} onStartCert={() => go('certReg1')} />
@@ -137,7 +173,7 @@ export default function App() {
       </div>
 
       {/* Demo nav */}
-      <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', justifyContent: 'center', marginTop: 18, maxWidth: 440 }}>
+      <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', justifyContent: 'center', marginTop: 18, maxWidth: 500 }}>
         {NAV_STEPS.map(({ id, label }) => (
           <button key={id} onClick={() => setState(s => ({ ...s, screen: id, sk: s.sk + 1, matchAnimShown: id === 'match' ? true : s.matchAnimShown }))} style={{ padding: '5px 12px', borderRadius: 20, border: 'none', background: screen === id ? '#C026D3' : 'rgba(255,255,255,0.13)', color: '#fff', fontSize: 11, fontWeight: 700, cursor: 'pointer', backdropFilter: 'blur(4px)', transition: 'all 0.2s', boxShadow: screen === id ? '0 2px 8px rgba(192,38,211,0.5)' : 'none', fontFamily: 'Nunito,sans-serif' }}>
             {label}
@@ -162,7 +198,7 @@ export default function App() {
           </a>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.08)', backdropFilter: 'blur(12px)', borderRadius: 22, padding: '7px 18px', border: '1px solid rgba(255,255,255,0.12)' }}>
             <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#C026D3', display: 'block', animation: 'pulse 2s ease-in-out infinite', flexShrink: 0 }} />
-            <span style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: 700 }}>Demo Interactivo · 14 pantallas para explorar</span>
+            <span style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: 700 }}>Demo Interactivo · 16 pantallas para explorar</span>
           </div>
         </div>
         {demoSlot}

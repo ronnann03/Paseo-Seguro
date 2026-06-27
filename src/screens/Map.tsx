@@ -12,13 +12,13 @@ interface Props {
   onBack: () => void
 }
 
-export default function Map({ museumIdx, profileName, activeZone, setActiveZone, go, onBack }: Props) {
+export default function Map({ museumIdx, profileName, activeZone, setActiveZone, go, onBack }: Props & { unreadNotifs?: number }) {
   const m = MUSEUMS[museumIdx] ?? MUSEUMS[0]
   const screen = 'map' as Screen
 
   return (
     <div style={{ height: '100%', background: '#fff', display: 'flex', flexDirection: 'column', animation: 'fadeIn 0.3s ease' }}>
-      <AppBar onBack={onBack} />
+      <AppBar onBack={onBack} go={go} />
 
       <div style={{ flex: 1, overflowY: 'auto', padding: '14px 14px 80px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>

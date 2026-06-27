@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react'
 import BottomNav from '../components/BottomNav'
 import NoiseBadge from '../components/NoiseBadge'
 import { MUSEUMS, ROOMS } from '../data'
@@ -8,21 +9,79 @@ interface Props {
   profileName: string
   roomIdx: number
   isAudioPlaying: boolean
+  roomsDone: number[]
   setRoomIdx: (idx: number) => void
   setAudioPlaying: (v: boolean) => void
+  setRoomDone: (id: number) => void
   go: (s: Screen) => void
   onBack: () => void
+  unreadNotifs: number
 }
 
-export default function Tour({ museumIdx, profileName, roomIdx, isAudioPlaying, setRoomIdx, setAudioPlaying, go, onBack }: Props) {
+export default function Tour({ museumIdx, profileName, roomIdx, isAudioPlaying, roomsDone, setRoomIdx, setAudioPlaying, setRoomDone, go, onBack, unreadNotifs }: Props) {
   const m = MUSEUMS[museumIdx] ?? MUSEUMS[0]
   const rooms = ROOMS
   const currentRoom = rooms[roomIdx] ?? rooms[1]
   const progress = Math.round((roomIdx / (rooms.length - 1)) * 100)
   const screen = 'tour' as Screen
+  const [showSOS, setShowSOS] = useState(false)
+  const [timeLeft, setTimeLeft] = useState(parseInt(currentRoom.dur) || 15)
+
+  useEffect(() => {
+    const mins = parseInt(currentRoom.dur) || 15
+    setTimeLeft(mins * 60)
+  }, [roomIdx, currentRoom.dur])
+
+  useEffect(() => {
+    if (timeLeft <= 0) return
+    const t = setInterval(() => setTimeLeft(n => Math.max(0, n - 1)), 1000)
+    return () => clearInterval(t)
+  }, [timeLeft])
+
+  const mins = Math.floor(timeLeft / 60)
+  const secs = timeLeft % 60
+  const timerColor = timeLeft < 120 ? '#EF4444' : timeLeft < 300 ? '#F59E0B' : '#22C55E'
+
+  const markDone = () => {
+    setRoomDone(currentRoom.id)
+    if (roomIdx < rooms.length - 1) setRoomIdx(roomIdx + 1)
+    else go('complete')
+  }
 
   return (
-    <div style={{ height: '100%', background: '#fff', display: 'flex', flexDirection: 'column', animation: 'fadeIn 0.3s ease' }}>
+    <div style={{ height: '100%', background: '#fff', display: 'flex', flexDirection: 'column', animation: 'fadeIn 0.3s ease', position: 'relative' }}>
+      {/* SOS Modal */}
+      {showSOS && (
+        <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.65)', zIndex: 300, display: 'flex', alignItems: 'flex-end', animation: 'fadeIn 0.2s ease' }}>
+          <div style={{ background: '#fff', borderRadius: '24px 24px 0 0', padding: '28px 22px 36px', width: '100%', boxSizing: 'border-box', animation: 'fadeInUp 0.25s ease' }}>
+            <div style={{ width: 48, height: 5, background: '#E5E7EB', borderRadius: 3, margin: '0 auto 24px' }} />
+            <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'linear-gradient(135deg,#EF4444,#F97316)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 36, margin: '0 auto 16px', boxShadow: '0 8px 24px rgba(239,68,68,0.4)' }}>🆘</div>
+            <h3 style={{ textAlign: 'center', fontSize: 20, fontWeight: 900, color: '#111827', margin: '0 0 8px' }}>¿Necesitas un descanso?</h3>
+            <p style={{ textAlign: 'center', fontSize: 13, color: '#4B5563', margin: '0 0 24px', lineHeight: 1.6 }}>No te preocupes. La Zona de Calma está a <strong>20 metros</strong> de tu posición actual.</p>
+
+            <div style={{ background: '#DBEAFE', borderRadius: 16, padding: 16, marginBottom: 16, border: '1px solid #BAE6FD', display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+              <span style={{ fontSize: 24, flexShrink: 0 }}>😌</span>
+              <div>
+                <p style={{ margin: '0 0 4px', fontSize: 14, fontWeight: 800, color: '#0C4A6E' }}>Zona de Calma · Sala de Textiles</p>
+                <p style={{ margin: 0, fontSize: 12, color: '#0369A1', lineHeight: 1.5 }}>Auriculares de cancelación disponibles · Luz regulable · Sin ruido · Acceso libre</p>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <button onClick={() => { setShowSOS(false); go('map') }} style={{ width: '100%', padding: 15, background: 'linear-gradient(135deg,#06B6D4,#0284C7)', color: '#fff', border: 'none', borderRadius: 16, fontSize: 14, fontWeight: 800, cursor: 'pointer', fontFamily: 'Nunito,sans-serif', boxShadow: '0 4px 16px rgba(6,182,212,0.4)' }}>
+                🗺️ Ver ruta a Zona de Calma
+              </button>
+              <button style={{ width: '100%', padding: 13, background: '#FEF2F2', color: '#B91C1C', border: '2px solid #FECACA', borderRadius: 16, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'Nunito,sans-serif' }}>
+                📞 Llamar al personal de apoyo
+              </button>
+              <button onClick={() => setShowSOS(false)} style={{ width: '100%', padding: 12, background: 'none', color: '#9CA3AF', border: '2px solid #F3F4F6', borderRadius: 16, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'Nunito,sans-serif' }}>
+                Estoy bien, continuar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <div style={{ background: '#fff', padding: '12px 16px', borderBottom: '1px solid #F3F4F6', flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
@@ -36,8 +95,18 @@ export default function Tour({ museumIdx, profileName, roomIdx, isAudioPlaying, 
               <p style={{ margin: 0, fontSize: 11, color: '#4B5563' }}>Sala {roomIdx + 1} de {rooms.length} · {progress}% completado</p>
             </div>
           </div>
-          <div style={{ background: '#FAF5FF', borderRadius: 20, padding: '5px 11px' }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: '#C026D3' }}>🦁 {profileName}</span>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            {/* Timer */}
+            <div style={{ background: `${timerColor}18`, border: `1.5px solid ${timerColor}40`, borderRadius: 20, padding: '5px 10px', display: 'flex', alignItems: 'center', gap: 5 }}>
+              <span style={{ fontSize: 11 }}>⏱️</span>
+              <span style={{ fontSize: 12, fontWeight: 800, color: timerColor, fontVariantNumeric: 'tabular-nums' }}>
+                {mins}:{secs.toString().padStart(2, '0')}
+              </span>
+            </div>
+            {/* SOS button */}
+            <button onClick={() => setShowSOS(true)} style={{ background: '#FEF2F2', border: '2px solid #FECACA', borderRadius: 20, padding: '5px 12px', fontSize: 12, fontWeight: 800, color: '#DC2626', cursor: 'pointer', fontFamily: 'Nunito,sans-serif', display: 'flex', alignItems: 'center', gap: 4 }}>
+              🆘 SOS
+            </button>
           </div>
         </div>
         <div style={{ background: '#F3E8FF', borderRadius: 4, height: 6, overflow: 'hidden' }}>
@@ -76,9 +145,20 @@ export default function Tour({ museumIdx, profileName, roomIdx, isAudioPlaying, 
                   ))}
                 </div>
               ) : (
-                <p style={{ margin: 0, fontSize: 11, color: '#9CA3AF' }}>Toca para escuchar la guía</p>
+                <p style={{ margin: 0, fontSize: 11, color: '#9CA3AF' }}>Toca para escuchar la guía adaptada</p>
               )}
             </div>
+          </div>
+
+          {/* Mark done */}
+          <div style={{ background: '#fff', padding: '12px 15px' }}>
+            <button
+              onClick={markDone}
+              disabled={roomsDone.includes(currentRoom.id)}
+              style={{ width: '100%', padding: '11px 0', borderRadius: 14, border: roomsDone.includes(currentRoom.id) ? '2px solid #BBF7D0' : '2px dashed #C026D3', background: roomsDone.includes(currentRoom.id) ? '#F0FDF4' : '#FAF5FF', color: roomsDone.includes(currentRoom.id) ? '#15803D' : '#C026D3', fontSize: 13, fontWeight: 700, cursor: roomsDone.includes(currentRoom.id) ? 'default' : 'pointer', fontFamily: 'Nunito,sans-serif', transition: 'all 0.2s' }}
+            >
+              {roomsDone.includes(currentRoom.id) ? '✓ Sala completada' : '☑️ Marcar como visitada'}
+            </button>
           </div>
         </div>
 
@@ -105,19 +185,26 @@ export default function Tour({ museumIdx, profileName, roomIdx, isAudioPlaying, 
           </div>
         )}
 
-        {/* Upcoming rooms */}
-        <p style={{ margin: '0 0 9px', fontSize: 11, fontWeight: 800, color: '#4B5563', letterSpacing: '0.5px' }}>PRÓXIMAS SALAS</p>
+        {/* Rooms list */}
+        <p style={{ margin: '0 0 9px', fontSize: 11, fontWeight: 800, color: '#4B5563', letterSpacing: '0.5px' }}>TODAS LAS SALAS</p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginBottom: 16 }}>
-          {rooms.filter((_, i) => i > roomIdx && i <= roomIdx + 3).map(room => (
-            <div key={room.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 13px', borderRadius: 12, background: room.isCalm ? '#E0F2FE' : '#FAFAFA', border: '1px solid', borderColor: room.isCalm ? '#BAE6FD' : '#F3F4F6' }}>
-              <div style={{ width: 36, height: 36, borderRadius: 10, background: room.isCalm ? '#06B6D4' : '#F3E8FF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>{room.icon}</div>
-              <div style={{ flex: 1 }}>
-                <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#111827' }}>{room.name}</p>
-                <p style={{ margin: 0, fontSize: 11, color: '#9CA3AF' }}>⏱️ {room.dur}</p>
+          {rooms.map((room, i) => {
+            const isDone = roomsDone.includes(room.id)
+            const isCurrent = i === roomIdx
+            return (
+              <div key={room.id} onClick={() => setRoomIdx(i)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 13px', borderRadius: 12, background: isCurrent ? '#FAF5FF' : room.isCalm ? '#E0F2FE' : isDone ? '#F0FDF4' : '#FAFAFA', border: '1px solid', borderColor: isCurrent ? '#C026D3' : room.isCalm ? '#BAE6FD' : isDone ? '#BBF7D0' : '#F3F4F6', cursor: 'pointer', transition: 'all 0.15s' }}>
+                <div style={{ width: 36, height: 36, borderRadius: 10, background: isCurrent ? '#C026D3' : room.isCalm ? '#06B6D4' : isDone ? '#22C55E' : '#F3E8FF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: isDone ? 16 : 18, flexShrink: 0 }}>
+                  {isDone ? '✓' : room.icon}
+                </div>
+                <div style={{ flex: 1 }}>
+                  <p style={{ margin: 0, fontSize: 13, fontWeight: isCurrent ? 800 : 700, color: isCurrent ? '#C026D3' : isDone ? '#15803D' : '#111827' }}>{room.name}</p>
+                  <p style={{ margin: 0, fontSize: 11, color: '#9CA3AF' }}>⏱️ {room.dur}</p>
+                </div>
+                {isCurrent && <span style={{ background: '#C026D3', color: '#fff', padding: '3px 10px', borderRadius: 20, fontSize: 10, fontWeight: 700 }}>Aquí</span>}
+                {!isCurrent && room.isCalm && <span style={{ background: '#06B6D4', color: '#fff', padding: '4px 10px', borderRadius: 20, fontSize: 10, fontWeight: 700 }}>😌 Calma</span>}
               </div>
-              {room.isCalm && <span style={{ background: '#06B6D4', color: '#fff', padding: '4px 10px', borderRadius: 20, fontSize: 10, fontWeight: 700 }}>😌 Calma</span>}
-            </div>
-          ))}
+            )
+          })}
         </div>
 
         {/* Navigation */}
@@ -133,7 +220,7 @@ export default function Tour({ museumIdx, profileName, roomIdx, isAudioPlaying, 
         </div>
       </div>
 
-      <BottomNav screen={screen} go={go} />
+      <BottomNav screen={screen} go={go} unreadNotifs={unreadNotifs} />
     </div>
   )
 }

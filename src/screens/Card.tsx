@@ -26,7 +26,7 @@ export default function Card({ profile, museumIdx, go, onBack }: Props) {
 
   return (
     <div style={{ height: '100%', background: '#F9F5FF', display: 'flex', flexDirection: 'column', animation: 'fadeIn 0.3s ease' }}>
-      <AppBar onBack={onBack} />
+      <AppBar onBack={onBack} go={go} />
 
       <div style={{ flex: 1, overflowY: 'auto', padding: '14px 14px 80px' }}>
         {/* Card */}

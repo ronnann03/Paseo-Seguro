@@ -1,5 +1,6 @@
 export type Screen =
   | 'splash'
+  | 'home'
   | 'profileStep1'
   | 'profileStep2'
   | 'profileStep3'
@@ -9,6 +10,7 @@ export type Screen =
   | 'map'
   | 'tour'
   | 'complete'
+  | 'notifications'
   | 'certReg1'
   | 'certReg2'
   | 'certReg3'
@@ -17,6 +19,7 @@ export type Screen =
 export interface Profile {
   name: string
   age: number
+  avatar: string
   verbalFluency: number
   normsAdherence: number
   auditoryLevel: number
@@ -93,6 +96,24 @@ export interface Zone {
   isCurrent?: boolean
 }
 
+export interface Review {
+  avatar: string
+  name: string
+  child: string
+  stars: number
+  text: string
+  date: string
+}
+
+export interface AppNotification {
+  id: string
+  type: 'calm' | 'tip' | 'warning' | 'achievement'
+  title: string
+  body: string
+  time: string
+  read: boolean
+}
+
 export interface AppState {
   screen: Screen
   sk: number
@@ -104,4 +125,8 @@ export interface AppState {
   tourRoomIdx: number
   isAudioPlaying: boolean
   certMuseum: CertMuseum
+  favorites: string[]
+  roomsDone: number[]
+  visitRating: number
+  notifications: AppNotification[]
 }

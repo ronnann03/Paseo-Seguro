@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import type { AppState, Screen } from './types'
-import { DEFAULT_PROFILE, DEFAULT_CERT_MUSEUM } from './data'
+import { DEFAULT_PROFILE, DEFAULT_CERT_MUSEUM, DEFAULT_NOTIFICATIONS } from './data'
 
 const initialState: AppState = {
   screen: 'splash',
@@ -13,6 +13,10 @@ const initialState: AppState = {
   tourRoomIdx: 1,
   isAudioPlaying: false,
   certMuseum: DEFAULT_CERT_MUSEUM,
+  favorites: [],
+  roomsDone: [1],
+  visitRating: 0,
+  notifications: DEFAULT_NOTIFICATIONS,
 }
 
 export function useAppState() {
@@ -20,7 +24,7 @@ export function useAppState() {
 
   useEffect(() => {
     if (state.screen === 'match' && !state.matchAnimShown) {
-      const t = setTimeout(() => setState(s => ({ ...s, matchAnimShown: true })), 2400)
+      const t = setTimeout(() => setState(s => ({ ...s, matchAnimShown: true, screen: 'home', sk: s.sk + 1 })), 2400)
       return () => clearTimeout(t)
     }
   }, [state.screen, state.matchAnimShown])
