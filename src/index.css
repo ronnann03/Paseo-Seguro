@@ -1,0 +1,82 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+  font-family: 'Nunito', sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.88); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1);    opacity: 1;    }
+  50%       { transform: scale(1.18); opacity: 0.65; }
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0);    }
+  50%       { transform: translateY(-10px); }
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* ── Responsive layout utilities ── */
+.l-nav        { padding: 0 40px; }
+.l-section    { padding: 88px 40px; }
+.l-section-sm { padding: 72px 40px; }
+.l-inner      { max-width: 920px; margin: 0 auto; }
+.l-inner-sm   { max-width: 680px; margin: 0 auto; }
+
+.l-hero-row   { display: flex; align-items: flex-end; gap: 64px; }
+.l-hero-phone { flex-shrink: 0; }
+
+.l-stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); }
+.l-grid-4     { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.l-grid-3     { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.l-grid-2     { display: grid; grid-template-columns: 1fr 1fr;        gap: 22px; }
+.l-two-col    { display: flex; gap: 72px; align-items: center; }
+.l-steps-row  { display: flex; position: relative; }
+
+.l-h1 { font-size: 48px; }
+.l-h2 { font-size: 38px; }
+
+@media (max-width: 860px) {
+  .l-nav        { padding: 0 20px; }
+  .l-section    { padding: 52px 20px; }
+  .l-section-sm { padding: 48px 20px; }
+
+  .l-hero-row   { flex-direction: column; gap: 0; padding-bottom: 40px; align-items: center; text-align: center; }
+  .l-hero-phone { display: none; }
+
+  .l-stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .l-grid-4     { grid-template-columns: repeat(2, 1fr); }
+  .l-grid-3     { grid-template-columns: 1fr; }
+  .l-grid-2     { grid-template-columns: 1fr; }
+  .l-two-col    { flex-direction: column; gap: 36px; }
+  .l-steps-row  { flex-direction: column; align-items: center; gap: 32px; }
+  .l-steps-line { display: none; }
+
+  .l-h1 { font-size: 32px; }
+  .l-h2 { font-size: 26px; }
+}
